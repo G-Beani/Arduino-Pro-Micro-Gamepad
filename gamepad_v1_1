@@ -1,0 +1,81 @@
+#include <Joystick.h>
+
+//controller setup
+Joystick_ Joystick(
+  JOYSTICK_DEFAULT_REPORT_ID,
+  JOYSTICK_TYPE_GAMEPAD,
+  8,      //Button
+  0,      //Hat
+  true,   //XAxis
+  true,   //YAxis
+  true,   //ZAxis
+  true,   //RxAxis
+  true,   //RyAxis
+  false,  //RzAxis
+  false,   //Rudder
+  false,   //Throttle
+  true,   //Accelerator
+  true,   //Brake
+  true    //Steering
+);
+
+//button pins
+const int button[8] = {2, 3, 5, 7, 10, 14, 15, 16};
+
+//axis pins
+const int axis[8] = {A9, A8, A2, A3, A6, A7, A1, A0};
+
+//adjustable parameters
+const int deadzone = 30;
+
+
+void setup() {
+  for(int i = 0; i < 8; i++) {
+    pinMode(button[i], INPUT_PULLUP); //enable internal pullup resistors for all button pins
+  }
+
+  Joystick.begin();
+
+}
+
+
+int snap(int index) {
+  int val = analogRead(axis[index]);  //index tells snap which axis to read
+
+  if (val < 3*deadzone) {
+    return 0;                          //when close to GND, snap returns 0
+  }
+
+  if (val > (511 - deadzone) && val < (511 + deadzone))  {
+    return 511;                        //when close to Center Voltage, snap returns 511
+  }
+
+  if (val > (1023 - 3*deadzone)) {
+    return 1023;                       //when close to VCC, snap returns 1023
+  }
+
+  return val;                         //when not in a snap zone, it returns the natural ADC value
+}
+
+
+void loop() {
+  for(int i = 0; i < 8; i++) {
+    Joystick.setButton(i, !digitalRead(button[i]));
+    //cycles trough all buttons
+    //must be negated because when pressed the pins go to GND (active-low)
+
+  }
+  
+  //individual axis updating
+  Joystick.setXAxis(snap(0));
+  Joystick.setYAxis(snap(1));
+  Joystick.setZAxis(snap(2));
+  Joystick.setRxAxis(snap(3));
+  Joystick.setRyAxis(snap(4));
+  Joystick.setAccelerator(snap(5));
+  Joystick.setBrake(snap(6));
+  Joystick.setSteering(snap(7));
+
+  delay(12); //delay for stability
+}
+
